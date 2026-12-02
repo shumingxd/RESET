@@ -14,7 +14,6 @@ An installable web app (PWA) for NTU students: a 90-second pause before the bet,
 | `manifest.webmanifest` | App name, icons and colours used when installing |
 | `sw.js` | Service worker that caches the app for offline use |
 | `icons/` | Home-screen and browser icons |
-| `demo/casino.html` | **Presentation only.** A made-up betting site that pops RESET up after a second, to show how interception could work. Not linked from the app. |
 
 ## Put it online (GitHub Pages, free)
 
@@ -24,7 +23,6 @@ A PWA must be served over HTTPS. GitHub Pages does this for you.
 2. On GitHub, open the repository → **Settings** → **Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**, pick the branch (e.g. `main`) and folder `/ (root)`, then **Save**.
 4. After a minute the app is live at `https://<your-username>.github.io/<repo-name>/`.
-   The presentation demo is at `.../demo/casino.html`.
 
 ## Install on a phone
 
@@ -47,7 +45,7 @@ Then open <http://localhost:8000>. Offline caching only runs on `https://` or `l
 
 ## What it can and can't do
 
-- It **can't** see other apps or websites. Users open RESET when they feel an urge. The casino demo only shows the idea.
+- It **can't** see other apps or websites. Users open RESET when they feel an urge, or from the **Start a RESET** shortcut (long-press the home-screen icon on Android).
 - It **doesn't** send push notifications. Instead, Home shows a nudge during the user's chosen risk window.
 - Data lives in one browser on one device. Users can **Download a backup** and **Restore from a backup** in Settings.
 - On iPhone, Safari can clear a website's saved data after 7 days of Safari use without visiting it. Adding RESET to the home screen avoids this.

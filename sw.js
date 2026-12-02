@@ -1,5 +1,5 @@
 // RESET offline cache. Bump VERSION whenever any app file changes so phones pick up the update.
-const VERSION = 'reset-v1.0.0';
+const VERSION = 'reset-v1.1.0';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
