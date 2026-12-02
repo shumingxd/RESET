@@ -35,6 +35,14 @@ The app also shows these steps under **Settings → Add RESET to your home scree
 
 When you change any file, also change `VERSION` at the top of `sw.js` (e.g. `reset-v1.0.1`). Installed copies pick up the new version the next time they open with an internet connection.
 
+## Run the tests
+
+```sh
+node tests/run.js
+```
+
+Runs every `tests/*.test.js` in a headless browser against a local server (needs Node and Playwright).
+
 ## Test it locally
 
 ```sh
