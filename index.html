@@ -49,7 +49,7 @@ button{cursor:pointer}
 .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
 #topStatus{border:0;padding:0}
 .space-name{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
-.page{padding:22px 24px 32px;display:flex;flex-direction:column;gap:22px;view-transition-name:page}
+.page{padding:22px 24px 32px;display:flex;flex-direction:column;gap:22px}
 
 /* type */
 h1{font-size:30px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
@@ -217,10 +217,10 @@ textarea.field{resize:vertical;line-height:1.5}
 .mood-word{font-size:15px;font-weight:700;color:var(--muted)}
 .bubbles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .bub{display:grid;grid-template-rows:72px auto;justify-items:center;align-items:center;row-gap:8px;border:0;background:none;padding:0;min-height:44px;transition:opacity .7s var(--ease-out)}
-.bub i{display:block;width:var(--d);height:var(--d);border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 46%),var(--tone);box-shadow:0 calc(var(--d) * .16) calc(var(--d) * .4) var(--glow);transition:transform .8s var(--ease-soft);animation:bob 7s ease-in-out infinite;animation-delay:var(--dl)}
+.bub i{display:block;width:var(--d);height:var(--d);border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 46%),var(--tone);box-shadow:0 calc(var(--d) * .16) calc(var(--d) * .4) var(--glow);transition:transform .8s var(--ease-soft),opacity .7s var(--ease-out);animation:bob 7s ease-in-out infinite;animation-delay:var(--dl)}
 .bub small{font-size:12px;font-weight:700;color:var(--muted);line-height:1;transition:color .6s}
-.bubbles.picked .bub{opacity:.4}
-.bubbles.picked .bub[aria-pressed="true"]{opacity:1}
+.bubbles.picked .bub i{opacity:.4}
+.bubbles.picked .bub[aria-pressed="true"] i{opacity:1}
 .bub[aria-pressed="true"] i{transform:scale(1.04);animation-play-state:paused}
 .bub[aria-pressed="true"] small{color:var(--ink)}
 .bub:active i{transform:scale(.94)}
@@ -298,7 +298,7 @@ textarea.field{resize:vertical;line-height:1.5}
 
 /* frosted tab bar with liquid highlight */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;width:min(478px,calc(100% - 32px));
-  display:grid;grid-template-columns:repeat(4,1fr);padding:7px;border-radius:30px;view-transition-name:tabbar;
+  display:grid;grid-template-columns:repeat(4,1fr);padding:7px;border-radius:30px;
   background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
   box-shadow:0 14px 40px var(--shadow),inset 0 1px 0 var(--glass-edge),inset 0 0 0 1px var(--glass-edge)}
 .tabbar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 45%);mix-blend-mode:soft-light}
@@ -307,15 +307,8 @@ textarea.field{resize:vertical;line-height:1.5}
 .tab:active{transform:scale(.92)}
 .tab[aria-current="page"]{color:var(--ink)}
 
-/* slow, soft page transitions (the tab bar is its own layer, so it never flickers) */
-::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none}
-::view-transition-old(tabbar){display:none}
-::view-transition-new(tabbar){animation:none}
-::view-transition-old(page){animation:page-out .38s cubic-bezier(.4,0,1,1) both}
-::view-transition-new(page){animation:page-in .85s var(--ease-out) .12s both}
-@keyframes page-out{to{opacity:0;filter:blur(8px);transform:translateY(-6px) scale(.985)}}
-@keyframes page-in{from{opacity:0;filter:blur(12px);transform:translateY(16px)}}
-@media (prefers-reduced-motion:reduce){::view-transition-old(page),::view-transition-new(page){animation:none!important}}
+/* outgoing page during a page change: visible, but never takes taps */
+.page-ghost{position:fixed;z-index:5;pointer-events:none;margin:0}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .reduced-motion *,.reduced-motion *::before,.reduced-motion *::after{animation:none!important;transition:none!important}
@@ -364,12 +357,24 @@ function syncNav(){
  nav.hidden=!tab;if(!tab)return;
  nav.querySelectorAll('.tab').forEach(t=>t.dataset.tab===tab?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
  if(tab!==currentTab){const from=currentTab;currentTab=tab;requestAnimationFrame(()=>moveBlob(from,tab))}
+ else if(!$('#nav .blob').offsetWidth)requestAnimationFrame(()=>moveBlob(null,tab));
 }
-function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}function stop(){if(ui.clock){clearInterval(ui.clock);ui.clock=null}}function go(page){
- stop();const changed=page!==ui.page;ui.page=page;
- const swap=()=>{render();window.scrollTo(0,0);const f=ui.focusAfter&&document.getElementById(ui.focusAfter);ui.focusAfter=null;(f||$('#content')).focus({preventScroll:true})};
- if(changed&&motionOK()&&document.startViewTransition)document.startViewTransition(swap);
- else{swap();if(changed&&motionOK())$('#content').animate([{opacity:0,filter:'blur(12px)',transform:'translateY(16px)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:850,easing:'cubic-bezier(.16,.84,.24,1)'})}}function toast(msg){ui.message=msg;render();let l=$('#liveToast');if(l)l.textContent=msg}function dateStr(d){return new Date(d+'T12:00:00').toLocaleDateString('en-SG',{day:'numeric',month:'short',year:'numeric'})}function fmt(v){return 'S$'+Number(v||0).toFixed(2)}function btn(label,fn,kind=''){return `<button class="btn ${kind}" onclick="${fn}">${label}</button>`}function head(k,t,p){return `<div class="eyebrow">${k}</div><h1>${t}</h1><p>${p}</p>`}function card(t,body,cl=''){return `<div class="card ${cl}"><h3>${t}</h3>${body}</div>`}function saveAndRender(){save();render()}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}}function stop(){if(ui.clock){clearInterval(ui.clock);ui.clock=null}}// Page change: the old page fades out as an inert ghost while the new one is already live, so taps never wait.
+function go(page){
+ stop();const changed=page!==ui.page,animate=changed&&motionOK();
+ document.querySelectorAll('.page-ghost').forEach(g=>g.remove());
+ if(animate){
+  const c=$('#content'),r=c.getBoundingClientRect(),ghost=c.cloneNode(true);
+  ghost.removeAttribute('id');ghost.removeAttribute('tabindex');ghost.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  ghost.className='page-ghost';ghost.setAttribute('aria-hidden','true');ghost.inert=true;
+  Object.assign(ghost.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px'});document.body.appendChild(ghost);
+  ghost.animate([{opacity:1,filter:'blur(0)',transform:'none'},{opacity:0,filter:'blur(8px)',transform:'translateY(-6px) scale(.985)'}],{duration:380,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).finished.then(()=>ghost.remove(),()=>ghost.remove());
+ }
+ ui.page=page;render();window.scrollTo(0,0);
+ if(animate)$('#content').animate([{opacity:0,filter:'blur(12px)',transform:'translateY(16px)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:850,delay:120,easing:'cubic-bezier(.16,.84,.24,1)',fill:'backwards'});
+ const f=ui.focusAfter&&document.getElementById(ui.focusAfter);ui.focusAfter=null;(f||$('#content')).focus({preventScroll:true});
+}
+function toast(msg){ui.message=msg;render();let l=$('#liveToast');if(l)l.textContent=msg}function dateStr(d){return new Date(d+'T12:00:00').toLocaleDateString('en-SG',{day:'numeric',month:'short',year:'numeric'})}function fmt(v){return 'S$'+Number(v||0).toFixed(2)}function btn(label,fn,kind=''){return `<button class="btn ${kind}" onclick="${fn}">${label}</button>`}function head(k,t,p){return `<div class="eyebrow">${k}</div><h1>${t}</h1><p>${p}</p>`}function card(t,body,cl=''){return `<div class="card ${cl}"><h3>${t}</h3>${body}</div>`}function saveAndRender(){save();render()}
 function render(){TODAY=localISO(new Date());syncNav();$('#topStatus').innerHTML=data.name?`<span class="space-name">✦ ${esc(data.name)}'s space</span>`:'';let views={onboarding,pause,complete,home,forecast,pet,money,coping,settings,mind,road,planner,savings,resetHours,me};$('#content').innerHTML=`<div class="page">${ME_PAGES.includes(ui.page)?backRow():''}${ui.message?`<div class="toast">${esc(ui.message)}</div>`:''}${(views[ui.page]||home)()}</div>`;ui.message='';document.body.classList.toggle('dusk',ui.page==='mind'||lateNight());syncSphere();if(ui.page==='pause'&&!ui.clock&&ui.totalSeconds>0)tickStart()}
 function onboarding(){let v=ui.onboardValues;let a=[()=>`${head('Welcome to RESET','Let’s make this yours.','A short private survey helps tailor your stress plan. Everything you enter stays on this device.')}<label class="formlabel">What should we call you?</label><input class="field" id="obName" value="${esc(v.name??data.name)}" maxlength="30" placeholder="Your first name" autocomplete="given-name"><label class="formlabel">What matters most to you?</label><input class="field" id="obGoal" value="${esc(v.goal??data.goal)}" maxlength="140">`,()=>`${head('Your stress patterns','When does stress build?','Choose your usual stress level and the times you might feel tempted to gamble.')}<label class="formlabel">Current stress · <strong id="obStressNum">${v.stress??data.stress}</strong> / 5</label><input type="range" class="range" id="obStress" min="1" max="5" value="${v.stress??data.stress}" oninput="$('#obStressNum').textContent=this.value"><label class="formlabel">Gambling-risk window begins</label><input class="field" type="time" id="obStart" value="${v.gamblingStart??data.gamblingStart}"><label class="formlabel">Risk window ends</label><input class="field" type="time" id="obEnd" value="${v.gamblingEnd??data.gamblingEnd}">`,()=>`${head('Your support preferences','Choose what helps.','Your plan is private, editable and non-judgmental.')}<p>Stress reminders can be switched off at any time.</p><label class="toggle"><input type="checkbox" id="obReminders" ${v.reminders===false?'':'checked'}> Show a gentle nudge on Home during my risk window</label><div class="quiet">RESET can't see other apps or websites, read bank accounts or contact anyone. When you feel an urge, open RESET first.</div>`];let idx=ui.survey;return `<div class="row"><span class="eyebrow">Personalise RESET</span><span class="pill">${idx+1} / 3</span></div><div class="steps">${[0,1,2].map(i=>`<span class="${i<=idx?'done':''}"></span>`).join('')}</div>${a[idx]()}${btn(idx===2?'Finish setup →':'Continue →','surveyNext()')}${idx>0?btn('← Back','surveyBack()','ghost'):''}${data.onboarded?btn('Continue with my saved profile →',"go('home')",'ghost'):''}`}
 function collectSurvey(){if(ui.survey===0){ui.onboardValues.name=$('#obName').value.trim()||'Friend';ui.onboardValues.goal=$('#obGoal').value.trim()||DEFAULT.goal}if(ui.survey===1){ui.onboardValues.stress=Number($('#obStress').value);ui.onboardValues.gamblingStart=$('#obStart').value;ui.onboardValues.gamblingEnd=$('#obEnd').value}if(ui.survey===2)ui.onboardValues.reminders=$('#obReminders').checked}function surveyNext(){collectSurvey();if(ui.survey<2){ui.survey++;render()}else{Object.assign(data,ui.onboardValues,{onboarded:true});data.streakStart||=TODAY;save();go('home')}}function surveyBack(){collectSurvey();ui.survey--;render()}
@@ -633,8 +638,9 @@ function checkIn(level){
  const first=data.lastSheetDate!==TODAY;if(first)data.lastSheetDate=TODAY;save();
  document.querySelectorAll('.bubbles').forEach(g=>{g.classList.add('picked');g.querySelectorAll('.bub').forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===level)))});
  const w=$('#moodWord');if(w)w.textContent=MOODS[level-1];
+ const st=$('.stats .stat b');if(st)st.textContent=checkinStreak();
  const note=$('#checkinNote');
- if(first){if(note)note.textContent='';setTimeout(()=>openCheckinSheet(level),motionOK()?350:0)}
+ if(first){if(note)note.textContent='';setTimeout(()=>{if(ui.page==='home')openCheckinSheet(level);else{data.lastSheetDate='';save()}},motionOK()?350:0)}
  else if(note){note.textContent=`Updated to ${MOODS[level-1].toLowerCase()}`;note.classList.add('show');clearTimeout(note._t);note._t=setTimeout(()=>note.classList.remove('show'),2600)}
 }
 let sheetReturn=null;
@@ -721,7 +727,18 @@ function inRiskWindow(){let s=toMin(data.gamblingStart),e=toMin(data.gamblingEnd
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste it into your chat.')).catch(()=>window.prompt('Copy this message:',t))}else window.prompt('Copy this message:',t)}
 async function shareText(t){if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}copyText(t)}
 function exportBackup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'RESET',version:1,exported:new Date().toISOString(),data},null,2)],{type:'application/json'}));a.download=`RESET-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function importBackup(input){let f=input.files?.[0];input.value='';if(!f)return;let j;try{j=JSON.parse(await f.text());if(!j||j.app!=='RESET'||!j.data||typeof j.data!=='object')throw 0}catch{alert('That file is not a RESET backup.');return}if(!confirm('Replace your current RESET data with this backup?'))return;data={...structuredClone(DEFAULT),...j.data};save();document.body.classList.toggle('reduced-motion',!!data.reduceMotion);toast('Backup restored.')}
+// Coerces ids, numbers and times from a backup so nothing in it can reach the page as code.
+function cleanData(d){
+ const id=(v,i)=>Number.isFinite(Number(v))&&String(v).trim()!==''?Number(v):Date.now()+i,num=v=>Number.isFinite(Number(v))?Number(v):0,str=v=>String(v??''),day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:TODAY,time=(v,f)=>/^\d{2}:\d{2}$/.test(v)?v:f;
+ d.events=(Array.isArray(d.events)?d.events:[]).map((e,i)=>({id:id(e.id,i),date:day(e.date),title:str(e.title).slice(0,80),stress:Math.min(5,Math.max(1,parseInt(e.stress,10)||3))}));
+ d.spending=(Array.isArray(d.spending)?d.spending:[]).map((x,i)=>({id:id(x.id,i),date:day(x.date),amount:num(x.amount),note:str(x.note).slice(0,70)}));
+ d.wish=(Array.isArray(d.wish)?d.wish:[]).map((w,i)=>({id:id(w.id,i),title:str(w.title).slice(0,65),cost:Math.max(.01,num(w.cost)),saved:num(w.saved)}));
+ d.logs=(Array.isArray(d.logs)?d.logs:[]).filter(l=>l&&/^\d{4}-\d{2}-\d{2}$/.test(l.date)).map(l=>({...l,level:Math.min(5,Math.max(1,parseInt(l.level,10)||3))}));
+ d.gamblingStart=time(d.gamblingStart,DEFAULT.gamblingStart);d.gamblingEnd=time(d.gamblingEnd,DEFAULT.gamblingEnd);
+ d.coins=num(d.coins);d.petXP=num(d.petXP);d.stress=Math.min(5,Math.max(1,parseInt(d.stress,10)||3));d.savedByChoice=num(d.savedByChoice);
+ return d;
+}
+async function importBackup(input){let f=input.files?.[0];input.value='';if(!f)return;let j;try{j=JSON.parse(await f.text());if(!j||j.app!=='RESET'||!j.data||typeof j.data!=='object')throw 0}catch{alert('That file is not a RESET backup.');return}if(!confirm('Replace your current RESET data with this backup?'))return;data=cleanData({...structuredClone(DEFAULT),...j.data});save();document.body.classList.toggle('reduced-motion',!!data.reduceMotion);toast('Backup restored.')}
 // Install to home screen
 let installEvent=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;if(['settings','home'].includes(ui.page))render()});
@@ -734,7 +751,10 @@ function installBanner(){if(isStandalone()||data.hideInstall)return '';return `<
 // Offline support
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+// Late-night mode can begin or end while the app stays open.
+function refreshNight(){if(ui.page==='mind'||!data.onboarded)return;const late=lateNight();if(late===document.body.classList.contains('dusk'))return;if(ui.page==='home')render();else document.body.classList.toggle('dusk',late)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNight()});setInterval(refreshNight,60000);
 buildNav();
 if(new URLSearchParams(location.search).get('start')==='reset')begin();else render();
-addEventListener('resize',()=>{if(currentTab)moveBlob(null,currentTab)});
+addEventListener('resize',()=>{if(currentTab&&!$('#nav').hidden)moveBlob(null,currentTab)});
 </script></body></html>

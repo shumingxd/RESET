@@ -22,8 +22,7 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     if (!isApp) return; // e.g. the demo/ pages are not cached
     e.respondWith(fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(VERSION).then(c => c.put('index.html', copy));
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
       return res;
     }).catch(() => caches.match('index.html')));
     return;
