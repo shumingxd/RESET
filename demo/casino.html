@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>NeonPot 88 · Fictional demo site</title><style>
+:root{--bg:#120a1f;--panel:#1f1233;--gold:#ffc83d;--pink:#ff3d8b;--text:#f6eefe;--muted:#b9a7cf}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(circle at 50% -10%,#4a1b6b,var(--bg) 60%);color:var(--text);min-height:100vh}
+.demo-banner{background:#fff;color:#3a2a50;text-align:center;font-size:12px;padding:7px 12px;font-weight:600}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;max-width:1000px;margin:auto}
+.logo{font-weight:900;font-size:24px;letter-spacing:1px}.logo span{color:var(--gold)}
+header nav{display:flex;gap:18px;font-size:14px;color:var(--muted)}header nav a{color:inherit;text-decoration:none}
+.join{background:var(--pink);border:0;color:#fff;font-weight:800;padding:10px 18px;border-radius:999px;cursor:pointer}
+main{max-width:1000px;margin:auto;padding:0 22px 60px}
+.hero{border-radius:26px;padding:42px 28px;background:linear-gradient(120deg,#ff3d8b33,#ffc83d22),var(--panel);border:1px solid #ffffff1a;text-align:center;margin-top:10px}
+.hero h1{font-size:clamp(30px,6vw,52px);margin:0 0 10px}.hero h1 em{color:var(--gold);font-style:normal}
+.hero p{color:var(--muted);margin:0 0 22px}
+.slots{display:flex;justify-content:center;gap:12px;margin:0 0 24px}.slots div{width:78px;height:92px;border-radius:16px;background:#0d0717;border:2px solid var(--gold);display:grid;place-items:center;font-size:42px}
+.cta{background:linear-gradient(90deg,var(--gold),#ff9a3d);color:#2b1300;border:0;font-weight:900;font-size:17px;padding:15px 30px;border-radius:999px;cursor:pointer}
+h2{margin:36px 0 14px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.game{background:var(--panel);border:1px solid #ffffff14;border-radius:18px;padding:18px;text-align:center}
+.game .ic{font-size:40px}.game strong{display:block;margin:8px 0 4px}.game small{color:var(--muted)}
+.game button{margin-top:12px;width:100%;border:0;border-radius:12px;padding:10px;background:#ffffff14;color:var(--text);font-weight:700;cursor:pointer}
+.odds{background:var(--panel);border-radius:18px;overflow:hidden;border:1px solid #ffffff14}
+.odds .r{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #ffffff10}.odds .r:last-child{border:0}
+.odds .r span{flex:1}.odds button{border:0;background:#2e1b49;color:var(--gold);font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
+.reset-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:14px;background:#120a1fcc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .3s}
+.reset-overlay.open{opacity:1;pointer-events:auto}
+.reset-frame{width:min(100%,430px);height:min(100%,860px);display:flex;flex-direction:column;border-radius:30px;overflow:hidden;background:#f7f8fd;box-shadow:0 30px 90px #0009;transform:translateY(40px) scale(.96);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.reset-overlay.open .reset-frame{transform:none}
+.reset-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(110deg,#e5f7f2,#eae3ff);color:#3e3866;font-size:13px}
+.reset-bar strong{flex:1}.reset-bar button{border:0;background:transparent;color:#7a73a3;font-size:12px;text-decoration:underline;cursor:pointer}
+.reset-frame iframe{flex:1;border:0;width:100%}
+.left-screen{position:fixed;inset:0;z-index:200;display:none;place-items:center;text-align:center;padding:24px;background:linear-gradient(160deg,#fcfdff,#f2f9f8);color:#2f2b46}
+.left-screen.show{display:grid}.left-screen h1{margin:10px 0}.left-screen p{color:#6f6a88;max-width:380px;margin:8px auto}
+.left-screen .quote{font-weight:700;color:#4a4385;font-size:18px;margin:16px auto}
+.left-screen button{border:0;background:#7771e9;color:#fff;border-radius:15px;padding:13px 20px;font-weight:800;cursor:pointer;margin-top:12px}
+@media(prefers-reduced-motion:reduce){.reset-overlay,.reset-frame{transition:none}}
+</style></head><body>
+<div class="demo-banner">⚠ Fictional demo site for presenting RESET · no real gambling, accounts or money</div>
+<header><div class="logo">NEON<span>POT</span> 88</div><nav><a href="#games">Casino</a><a href="#sports">Sports</a><a href="#">Promotions</a></nav><button class="join bet">Join now</button></header>
+<main>
+ <section class="hero"><h1>Claim a <em>200% welcome bonus</em> tonight</h1><p>Spin, bet and win big — midnight jackpots every hour.</p><div class="slots" aria-hidden="true"><div>🍒</div><div>7️⃣</div><div>💎</div></div><button class="cta bet">Spin now</button></section>
+ <h2 id="games">Popular games</h2>
+ <div class="games">
+  <div class="game"><div class="ic">🎰</div><strong>Mega Slots</strong><small>Jackpot S$88,888</small><button class="bet">Play</button></div>
+  <div class="game"><div class="ic">🃏</div><strong>Blackjack</strong><small>Live tables</small><button class="bet">Play</button></div>
+  <div class="game"><div class="ic">🎲</div><strong>Dice Rush</strong><small>Instant wins</small><button class="bet">Play</button></div>
+  <div class="game"><div class="ic">🀄</div><strong>Mahjong Ways</strong><small>Hot tonight</small><button class="bet">Play</button></div>
+ </div>
+ <h2 id="sports">Tonight's odds</h2>
+ <div class="odds">
+  <div class="r"><span>Lions vs Tigers</span><button class="bet">1.85</button><button class="bet">3.40</button></div>
+  <div class="r"><span>Comets vs Rockets</span><button class="bet">2.10</button><button class="bet">2.95</button></div>
+ </div>
+</main>
+<footer>NeonPot 88 is made up. It exists only to show how RESET could step in before a bet.</footer>
+
+<div class="reset-overlay" id="resetOverlay" role="dialog" aria-modal="true" aria-label="RESET pause before betting">
+ <div class="reset-frame"><div class="reset-bar"><span>✦</span><strong>RESET noticed a betting site</strong><button id="resetDismiss">Close RESET</button></div><iframe id="resetFrame" title="RESET pause routine"></iframe></div>
+</div>
+<div class="left-screen" id="leftScreen"><div><div style="font-size:54px">🌿</div><h1>You stepped away.</h1><p>That took real strength. RESET logged this pause and your care points.</p><div class="quote" id="leftAction"></div><button onclick="location.reload()">Restart demo</button></div></div>
+
+<script>
+const overlay=document.getElementById('resetOverlay'),frame=document.getElementById('resetFrame');
+function openReset(){
+ if(overlay.classList.contains('open'))return;
+ frame.src='../index.html?intercept=1&t='+Date.now(); // fresh 90-second routine each time
+ overlay.classList.add('open');document.body.style.overflow='hidden';
+ setTimeout(()=>frame.focus(),350);
+}
+function closeReset(){overlay.classList.remove('open');document.body.style.overflow='';setTimeout(()=>{frame.src='about:blank'},300)}
+document.getElementById('resetDismiss').onclick=closeReset;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeReset()});
+// Every bet or play button re-triggers the pause.
+document.querySelectorAll('.bet').forEach(b=>b.addEventListener('click',openReset));
+window.addEventListener('message',e=>{
+ if(e.source!==frame.contentWindow||!e.data||e.data.source!=='reset')return;
+ if(e.data.type==='reset-close')closeReset();
+ if(e.data.type==='reset-leave'){
+  closeReset();
+  document.getElementById('leftAction').textContent=e.data.action?'Next: '+e.data.action:'';
+  document.getElementById('leftScreen').classList.add('show');
+ }
+});
+// Simulated interception for presentations: RESET pops up shortly after the page opens.
+setTimeout(openReset,1200);
+</script>
+</body></html>
