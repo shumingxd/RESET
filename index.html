@@ -291,6 +291,9 @@ textarea.field{resize:vertical;line-height:1.5}
 .step-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .chip:disabled{opacity:.5}
 
+.lookback{border-radius:22px;padding:16px 18px;background:var(--iri-soft),var(--surface);display:flex;flex-direction:column;gap:6px}
+.lookback .dismiss{border:0;background:none;color:var(--muted);min-width:44px;min-height:44px;margin:-12px -12px -12px 0;display:grid;place-items:center}
+
 /* frosted tab bar with liquid highlight */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;width:min(478px,calc(100% - 32px));
   display:grid;grid-template-columns:repeat(4,1fr);padding:7px;border-radius:30px;view-transition-name:tabbar;
@@ -389,8 +392,11 @@ function plansAhead(){return data.events.filter(e=>e.date>=TODAY).length}
 function editGoal(){ui.focusAfter='settingsGoal';go('settings')}
 function home(){
  const loads=weekLoads(weekDays(TODAY));
- return `<div class="today-head"><div class="date">${new Date(TODAY+'T12:00:00').toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${greeting()}, ${esc(data.name||'friend')}</h1>
+ const late=lateNight(),take=`<button class="take90" onclick="begin()"><span><strong>Take 90 seconds</strong><small>${late?'Your usual risk hours. Pause first.':'Pause before the bet'}</small></span><span class="go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>`;
+ return `<div class="today-head"><div class="date">${new Date(TODAY+'T12:00:00').toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${late?`It's late, ${esc(data.name||'friend')}. Want to take 90 seconds?`:`${greeting()}, ${esc(data.name||'friend')}`}</h1>
  <button class="goal" onclick="editGoal()" aria-label="Edit my goal: ${esc(data.goal||DEFAULT.goal)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${esc(data.goal||DEFAULT.goal)}</span></button></div>
+ ${late?take:''}
+ ${lookbackCard()}
  ${installBanner()}
  <div class="stats">
   <button class="stat" onclick="ui.petTab='stats';go('pet')"><b>${checkinStreak()}</b><small>day streak</small></button>
@@ -398,7 +404,7 @@ function home(){
   <button class="stat" onclick="go('planner')"><b>${plansAhead()}</b><small>plans ahead</small></button>
  </div>
  <div id="checkin">${checkinBlock()}</div>
- <button class="take90" onclick="begin()"><span><strong>Take 90 seconds</strong><small>Pause before the bet</small></span><span class="go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+ ${late?'':take}
  <section class="week">
   <div class="row"><div class="label">Your week</div><div class="legend"><span><i class="lg-mid"></i>Busy</span><span><i class="lg-hot"></i>Heavy</span></div></div>
   <div class="graph" role="img" aria-label="How busy this week is, Monday to Sunday: ${loads.map(l=>`${dayName(l.date)} ${['light','busy','heavy'][l.level]}`).join(', ')}">
@@ -594,7 +600,21 @@ function syncSphere(){
  const cv=ui.page==='mind'&&document.getElementById('sphere');
  if(cv){sphere=createSphere(cv);sphere.setActive(true)}
 }
-function lateNight(){return false}
+// Late-night mode: during the user's risk hours (if they keep it on), the whole app dims and Today leads with the pause.
+function lateNight(){return !!data.reminders&&inRiskWindow()}
+// Sunday only: a calm summary of this week (Monday to today).
+function weekLookback(iso){
+ if(new Date(iso+'T12:00:00').getDay()!==0)return null;
+ const days=weekDays(iso),inWeek=d=>d>=days[0]&&d<=days[6];
+ const checkins=new Set(data.logs.filter(l=>l.date&&inWeek(l.date)).map(l=>l.date)).size,pauses=data.reflections.filter(r=>inWeek(r.date)).length;
+ const top=weekLoads(days).filter(l=>l.level>0).sort((a,b)=>b.risk-a.risk)[0];
+ return {checkins,pauses,hardest:top?dayName(top.date):null};
+}
+function lookbackCard(){
+ const w=weekLookback(TODAY);if(!w||data.lastLookbackDate===TODAY)return '';
+ const n=(x,one,many)=>`${x} ${x===1?one:many}`;
+ return `<section class="lookback"><div class="row"><div class="label">Your week</div><button class="dismiss" onclick="data.lastLookbackDate=TODAY;saveAndRender()" aria-label="Dismiss">${CROSS}</button></div><p><b>${n(w.checkins,'check-in','check-ins')}, ${n(w.pauses,'pause','pauses')}.</b> ${w.hardest?`${w.hardest} was the heaviest day, and you got through it.`:'A steady week.'}</p><p class="muted">Rest well tonight. A new week starts tomorrow.</p></section>`;
+}
 const MOODS=['Calm','Settled','Okay','Tense','Heavy'],MOOD_SIZES=[40,44,48,52,56];
 const MOOD_TONES=['var(--c4)','linear-gradient(135deg,var(--c4),var(--c3))','linear-gradient(135deg,var(--c3),var(--c2))','linear-gradient(135deg,var(--c2),var(--c1))','linear-gradient(135deg,var(--c1),#FF9F6E)'];
 const SMALL_ACTIONS=[['Take a 5-minute break','Pause and breathe'],['Break down my next task','Make study manageable'],['Talk to someone','Reach out for support'],['Plan a wind-down','Protect rest tonight']];
@@ -696,7 +716,6 @@ function greeting(){let h=new Date().getHours();return h<5?'Hi':h<12?'Good morni
 function checkinStreak(){let days=new Set(data.logs.map(x=>x.date)),d=new Date(),n=0;if(!days.has(localISO(d)))d.setDate(d.getDate()-1);while(days.has(localISO(d))){n++;d.setDate(d.getDate()-1)}return n}
 function toMin(t){let m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null}
 function inRiskWindow(){let s=toMin(data.gamblingStart),e=toMin(data.gamblingEnd);if(s==null||e==null||s===e)return false;let d=new Date(),n=d.getHours()*60+d.getMinutes();return s<e?n>=s&&n<e:n>=s||n<e}
-function riskNudge(){return data.reminders&&inRiskWindow()?`<div class="risk-nudge"><div><strong>It's your usual risk window</strong><small>${esc(data.gamblingStart)}–${esc(data.gamblingEnd)} · a 90-second pause can help</small></div><button onclick="begin()">Start RESET</button></div>`:''}
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste it into your chat.')).catch(()=>window.prompt('Copy this message:',t))}else window.prompt('Copy this message:',t)}
 async function shareText(t){if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}copyText(t)}
 function exportBackup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'RESET',version:1,exported:new Date().toISOString(),data},null,2)],{type:'application/json'}));a.download=`RESET-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
