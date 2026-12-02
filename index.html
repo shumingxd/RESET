@@ -239,6 +239,14 @@ textarea.field{resize:vertical;line-height:1.5}
 .small-action{border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:3px;text-align:left;min-height:44px}
 .small-action b{font-size:13px}.small-action small{font-size:11px;color:var(--muted)}
 
+/* Pause: the page turns to dusk so the energy sphere can glow */
+.pause-head{display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.energy{display:grid;place-items:center;margin:0 -24px}
+.energy canvas{width:min(100%,380px);aspect-ratio:1;display:block;cursor:grab;touch-action:none;border-radius:50%}
+.energy canvas:active{cursor:grabbing}
+.page:has(.pause-cap){min-height:calc(100dvh - 64px - 110px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:0}
+.pause-cap{font-size:15px;margin-top:auto}
+
 /* frosted tab bar with liquid highlight */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;width:min(478px,calc(100% - 32px));
   display:grid;grid-template-columns:repeat(4,1fr);padding:7px;border-radius:30px;view-transition-name:tabbar;
@@ -313,7 +321,7 @@ function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(data))}catch{}
  const swap=()=>{render();window.scrollTo(0,0);const f=ui.focusAfter&&document.getElementById(ui.focusAfter);ui.focusAfter=null;(f||$('#content')).focus({preventScroll:true})};
  if(changed&&motionOK()&&document.startViewTransition)document.startViewTransition(swap);
  else{swap();if(changed&&motionOK())$('#content').animate([{opacity:0,filter:'blur(12px)',transform:'translateY(16px)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:850,easing:'cubic-bezier(.16,.84,.24,1)'})}}function toast(msg){ui.message=msg;render();let l=$('#liveToast');if(l)l.textContent=msg}function dateStr(d){return new Date(d+'T12:00:00').toLocaleDateString('en-SG',{day:'numeric',month:'short',year:'numeric'})}function fmt(v){return 'S$'+Number(v||0).toFixed(2)}function btn(label,fn,kind=''){return `<button class="btn ${kind}" onclick="${fn}">${label}</button>`}function head(k,t,p){return `<div class="eyebrow">${k}</div><h1>${t}</h1><p>${p}</p>`}function card(t,body,cl=''){return `<div class="card ${cl}"><h3>${t}</h3>${body}</div>`}function saveAndRender(){save();render()}
-function render(){TODAY=localISO(new Date());syncNav();$('#topStatus').innerHTML=data.name?`<span class="space-name">✦ ${esc(data.name)}'s space</span>`:'';let views={onboarding,pause,complete,home,forecast,pet,money,coping,settings,mind,road,planner,savings,resetHours,me};$('#content').innerHTML=`<div class="page">${ME_PAGES.includes(ui.page)?backRow():''}${ui.message?`<div class="toast">${esc(ui.message)}</div>`:''}${(views[ui.page]||home)()}</div>`;ui.message='';if(ui.page==='pause'&&!ui.clock&&ui.totalSeconds>0)tickStart()}
+function render(){TODAY=localISO(new Date());syncNav();$('#topStatus').innerHTML=data.name?`<span class="space-name">✦ ${esc(data.name)}'s space</span>`:'';let views={onboarding,pause,complete,home,forecast,pet,money,coping,settings,mind,road,planner,savings,resetHours,me};$('#content').innerHTML=`<div class="page">${ME_PAGES.includes(ui.page)?backRow():''}${ui.message?`<div class="toast">${esc(ui.message)}</div>`:''}${(views[ui.page]||home)()}</div>`;ui.message='';document.body.classList.toggle('dusk',ui.page==='mind'||lateNight());syncSphere();if(ui.page==='pause'&&!ui.clock&&ui.totalSeconds>0)tickStart()}
 function onboarding(){let v=ui.onboardValues;let a=[()=>`${head('Welcome to RESET','Let’s make this yours.','A short private survey helps tailor your stress plan. Everything you enter stays on this device.')}<label class="formlabel">What should we call you?</label><input class="field" id="obName" value="${esc(v.name??data.name)}" maxlength="30" placeholder="Your first name" autocomplete="given-name"><label class="formlabel">What matters most to you?</label><input class="field" id="obGoal" value="${esc(v.goal??data.goal)}" maxlength="140">`,()=>`${head('Your stress patterns','When does stress build?','Choose your usual stress level and the times you might feel tempted to gamble.')}<label class="formlabel">Current stress · <strong id="obStressNum">${v.stress??data.stress}</strong> / 5</label><input type="range" class="range" id="obStress" min="1" max="5" value="${v.stress??data.stress}" oninput="$('#obStressNum').textContent=this.value"><label class="formlabel">Gambling-risk window begins</label><input class="field" type="time" id="obStart" value="${v.gamblingStart??data.gamblingStart}"><label class="formlabel">Risk window ends</label><input class="field" type="time" id="obEnd" value="${v.gamblingEnd??data.gamblingEnd}">`,()=>`${head('Your support preferences','Choose what helps.','Your plan is private, editable and non-judgmental.')}<p>Stress reminders can be switched off at any time.</p><label class="toggle"><input type="checkbox" id="obReminders" ${v.reminders===false?'':'checked'}> Show a gentle nudge on Home during my risk window</label><div class="quiet">RESET can't see other apps or websites, read bank accounts or contact anyone. When you feel an urge, open RESET first.</div>`];let idx=ui.survey;return `<div class="row"><span class="eyebrow">Personalise RESET</span><span class="pill">${idx+1} / 3</span></div><div class="steps">${[0,1,2].map(i=>`<span class="${i<=idx?'done':''}"></span>`).join('')}</div>${a[idx]()}${btn(idx===2?'Finish setup →':'Continue →','surveyNext()')}${idx>0?btn('← Back','surveyBack()','ghost'):''}${data.onboarded?btn('Continue with my saved profile →',"go('home')",'ghost'):''}`}
 function collectSurvey(){if(ui.survey===0){ui.onboardValues.name=$('#obName').value.trim()||'Friend';ui.onboardValues.goal=$('#obGoal').value.trim()||DEFAULT.goal}if(ui.survey===1){ui.onboardValues.stress=Number($('#obStress').value);ui.onboardValues.gamblingStart=$('#obStart').value;ui.onboardValues.gamblingEnd=$('#obEnd').value}if(ui.survey===2)ui.onboardValues.reminders=$('#obReminders').checked}function surveyNext(){collectSurvey();if(ui.survey<2){ui.survey++;render()}else{Object.assign(data,ui.onboardValues,{onboarded:true});data.streakStart||=TODAY;save();go('home')}}function surveyBack(){collectSurvey();ui.survey--;render()}
 function riskLevel(date){let ev=data.events.filter(e=>e.date===date);let max=ev.length?Math.max(...ev.map(e=>Number(e.stress))):0;let logs=data.logs.filter(e=>e.date===date);if(logs.length)max=Math.max(max,...logs.map(e=>Number(e.level)));return max}function nextRisk(){return [...data.events].filter(e=>e.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date))[0]}
@@ -427,18 +435,70 @@ function saveGoal(){const value=$('#settingsGoal').value.trim();if(!value){alert
 
 
 function mind(){
- const last=data.logs.filter(x=>x.date===TODAY).slice(-1)[0],lv=last?last.level:data.stress;
- const moods=['😌','🙂','😐','😟','😣'];
- const current=moods[lv-1]||'😐';
- return `<div class="pause-scene">
-   <div class="pause-topline"><button class="pause-round" onclick="go('pet')" aria-label="Visit Mochi">${cutePet()}</button><span>${greeting()}, ${esc(data.name)} ✨</span><button class="pause-round heart" onclick="go('coping')" aria-label="Get support">♡</button></div>
-   <button class="pause-orb" onclick="begin()" aria-label="Start guided RESET mindfulness routine"><span class="orb-glow"></span><span class="orb-play">▶</span><strong>Take a break</strong><small>90 seconds, just for you</small></button>
-   <div class="pause-mini-stats"><button onclick="go('road')"><span>🔥</span><strong>${checkinStreak()}</strong><small>day check-in streak</small></button><button onclick="go('planner')"><span>🌙</span><strong>${data.events.filter(e=>e.date>=TODAY).length}</strong><small>upcoming tasks</small></button><button onclick="go('pet')"><span>✨</span><strong>${data.coins||0}</strong><small>care points</small></button></div>
-   <div class="pause-mood"><p>How are you feeling today?</p><div class="mood-options">${moods.map((m,i)=>`<button class="${lv===i+1?'selected':''}" onclick="setMindStress(${i+1})" aria-label="Rate stress ${i+1} out of 5" title="${['Very calm','Calm','Okay','Stressed','Very stressed'][i]}">${m}</button>`).join('')}</div><div class="mood-caption">${['Feeling calm','Doing alright','Somewhere in the middle','Feeling stressed','Having a difficult day'][lv-1]} · Private daily check-in</div></div>
-
-   <p class="pause-disclaimer">Your check-in is saved only on this device.</p>
- </div>`;
+ return `<div class="center pause-head"><div class="date">Pause</div><h1>Take a breath</h1></div>
+ <div class="energy"><canvas id="sphere" tabindex="0" role="button" aria-label="Double-tap the light to begin your 90 seconds"></canvas></div>
+ <p class="center muted pause-cap">Double-tap the light to begin your 90 seconds.</p>`;
 }
+// A tap is a short press that barely moves; two taps close together start the routine.
+function isDoubleTap(prev,cur){return !!prev&&cur.t-prev.t<=320&&Math.hypot(cur.x-prev.x,cur.y-prev.y)<40}
+// Energy sphere: ~4,200 dots on a Fibonacci sphere, displaced by flowing noise. Colour flows periwinkle (top) to gold (bottom);
+// near the silhouette flares burst outward and a few dots spray off. Drag spins it; pressing charges it.
+window.__sphereFrames=0;
+function createSphere(cv){
+ const ctx=cv.getContext('2d'),N=4200,pts=[];
+ for(let i=0;i<N;i++){const y=1-(i/(N-1))*2,r=Math.sqrt(1-y*y),th=i*2.399963;pts.push([Math.cos(th)*r,y,Math.sin(th)*r,Math.random()])}
+ const stops=[[159,182,247],[185,140,236],[238,125,160],[255,150,112],[255,196,120]];
+ const colour=t=>{t=Math.min(.999,Math.max(0,t))*(stops.length-1);const i=Math.floor(t),f=t-i,a=stops[i],b=stops[i+1];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]};
+ let size=0,rotY=0,rotX=-.25,vY=.0022,vX=0,energy=0,target=0,active=false,raf=0,last=0,t=0,drag=null,lastTap=null;
+ function resize(){const dpr=Math.min(2,devicePixelRatio||1);size=cv.clientWidth;cv.width=cv.height=Math.round(size*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+ function frame(now){
+  window.__sphereFrames++;
+  const moving=motionOK(),dt=Math.min(50,now-(last||now));last=now;
+  if(moving)t+=dt*.001*(1+energy*1.6);
+  energy+=(target-energy)*.05;
+  if(!drag&&moving){rotY+=vY*dt*.06+.0016*dt*.06;rotX+=vX*dt*.06;vY*=.96;vX*=.94;rotX+=(-.25-rotX)*.01}
+  const breathe=moving?.9+.1*(.5-.5*Math.cos(t*Math.PI*2/10/(1+energy*1.6))):1,R=size*.36*breathe,cx=size/2,cy=size/2;
+  ctx.clearRect(0,0,size,size);ctx.globalCompositeOperation='lighter';
+  const cy1=Math.cos(rotY),sy1=Math.sin(rotY),cx1=Math.cos(rotX),sx1=Math.sin(rotX),amp=.07+energy*.13;
+  for(const [x0,y0,z0,seed] of pts){
+   const n=Math.sin(x0*3.1+t*1.3)*Math.cos(y0*2.7-t*.9)+.6*Math.sin(z0*4.3+y0*2.1+t*1.7)+.35*Math.sin((x0+z0)*7-t*2.2)+.18*Math.sin(x0*13+y0*11-t*3.1);
+   const k=1+amp*n*(.55+.45*Math.abs(y0)),x=x0*k,y=y0*k,z=z0*k;
+   const xr=x*cy1+z*sy1,zr=-x*sy1+z*cy1,yr=y*cx1-zr*sx1,zz=y*sx1+zr*cx1;
+   const depth=(zz+1.2)/2.4,edge=Math.pow(Math.max(0,1-Math.abs(zz)/k),3);
+   const flare=Math.max(0,Math.sin(x0*17+z0*13+y0*9-t*2.6)+.6*Math.sin(y0*23-t*3.4+seed*6)-.35);
+   const spray=seed>.8?(seed-.8)*2.4*(.5+.5*Math.sin(t*1.8+seed*60)):0;
+   const pop=1+edge*(flare*(.09+energy*.1)+spray*(.34+energy*.3));
+   const rim=1-Math.abs(zz)/1.2,ct=.5-y0*.45+.16*Math.sin(t*.9+x0*2.2+z0*1.4)+.12*Math.sin(t*1.4-y0*4+x0)+.1*n;
+   const [r,g,b]=colour(ct),sparkle=seed>.985?.55+.45*Math.sin(t*3+seed*40):0;
+   const a=(.14+.8*Math.pow(rim,1.35)+.22*depth+.12*Math.max(0,n))*(.8+energy*.5),s=(1+depth*1.5)*(1+energy*.25);
+   ctx.fillStyle=sparkle>.5?`rgba(255,248,250,${Math.min(1,a+.4)})`:`rgba(${r|0},${g|0},${b|0},${Math.min(1,a)})`;
+   ctx.fillRect(cx+xr*R*pop-s/2,cy-yr*R*pop-s/2,s,s);
+  }
+  ctx.globalCompositeOperation='source-over';
+  if(active&&moving)raf=requestAnimationFrame(frame);
+ }
+ const kick=()=>{if(active&&!motionOK())requestAnimationFrame(frame)};
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};target=1});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;rotY+=dx*.008;rotX=Math.max(-1.2,Math.min(1.2,rotX+dy*.006));vY=dx*.02;vX=dy*.01;if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>12)target=.35;kick()});
+ cv.addEventListener('pointerup',e=>{
+  if(!drag)return;const now=performance.now(),tap=now-drag.t<300&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<10;drag=null;target=0;
+  if(!tap){lastTap=null;return}
+  const cur={t:now,x:e.clientX,y:e.clientY};
+  if(isDoubleTap(lastTap,cur)){lastTap=null;begin()}else lastTap=cur;
+ });
+ cv.addEventListener('pointercancel',()=>{drag=null;target=0});
+ cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();begin()}});
+ const onResize=()=>{if(active){resize();kick()}};addEventListener('resize',onResize);
+ return {setActive(on){if(on===active)return;active=on;cancelAnimationFrame(raf);if(on){resize();last=0;raf=requestAnimationFrame(frame)}},destroy(){this.setActive(false);removeEventListener('resize',onResize)}};
+}
+let sphere=null;
+// Keeps the sphere alive only while Pause is on screen.
+function syncSphere(){
+ if(sphere){sphere.destroy();sphere=null}
+ const cv=ui.page==='mind'&&document.getElementById('sphere');
+ if(cv){sphere=createSphere(cv);sphere.setActive(true)}
+}
+function lateNight(){return false}
 const MOODS=['Calm','Settled','Okay','Tense','Heavy'],MOOD_SIZES=[40,44,48,52,56];
 const MOOD_TONES=['var(--c4)','linear-gradient(135deg,var(--c4),var(--c3))','linear-gradient(135deg,var(--c3),var(--c2))','linear-gradient(135deg,var(--c2),var(--c1))','linear-gradient(135deg,var(--c1),#FF9F6E)'];
 const SMALL_ACTIONS=[['Take a 5-minute break','Pause and breathe'],['Break down my next task','Make study manageable'],['Talk to someone','Reach out for support'],['Plan a wind-down','Protect rest tonight']];
@@ -489,7 +549,7 @@ function claimSmallAction(action){
  if(data.stressClaimDate!==TODAY){data.stressClaimDate=TODAY;earn(10,'High-stress coping activity: '+action)}
  closeCheckinSheet();
 }
-function setMindStress(n){checkIn(n)}
+
 const ROAD=[['🌤','Check in with yourself','Rate your stress and notice what you need.','mind'],['🌬','Practise a mindful pause','Try the guided RESET routine.','pause'],['📅','Plan around stress','Add one task and a manageable coping break.','planner'],['🤝','Connect with support','Reach out to someone you trust or a support line.','coping'],['🌙','Protect your rest','Choose a wind-down or grounding action.','coping']];
 function road(){let done=data.roadDone.length;return `<div class="journey-head"><div class="emoji">🌿</div><div><div class="eyebrow">02 · Stress-care journey</div><h1>Grow at your pace</h1></div></div><div class="hero-soft"><div class="row"><div><strong style="font-size:19px">Your wellbeing path</strong><p>${done} of ${ROAD.length} activities explored</p></div><div class="road-pet">${cutePet()}</div></div><div class="tinybar"><span style="width:${done/ROAD.length*100}%"></span></div><p class="tiny">Complete manageable activities to practise stress management. This is not a clinical measure of allostatic load.</p></div><div class="road">${ROAD.map((r,i)=>`<div class="road-step ${data.roadDone.includes(i)?'done':''}"><div class="road-node">${data.roadDone.includes(i)?'✓':r[0]}</div><div class="road-card"><strong>${r[1]}</strong><small>${r[2]}</small><div class="row"><button onclick="${r[3]==='pause'?'begin()':`go('${r[3]}')`}">Try activity ↗</button><button onclick="markRoad(${i})">${data.roadDone.includes(i)?'Completed':'Mark done +10 ✦'}</button></div></div></div>`).join('')}</div><div class="reset-hours-social"><span>🌙 Beyond the phone</span><p>Try a hall-based social alternative during busy exam weeks.</p><button onclick="go('resetHours')">Explore Reset Hours →</button></div><div class="card"><h3>Why this journey?</h3><p>Small, repeatable coping activities may help you manage everyday stress and build healthier routines. They are not a proven way to directly measure or eliminate allostatic load.</p>${btn('Visit my virtual pet',"go('pet')",'secondary')}</div>`}
 function markRoad(i){if(data.roadDone.includes(i)){toast('Already completed — your progress is safe.');return}data.roadDone.push(i);earn(10,'Completed stress-care journey activity');saveAndRender()}
