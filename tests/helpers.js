@@ -28,6 +28,7 @@ async function openApp(browser, { profile, now, reducedMotion, colorScheme, offl
   page.setDefaultTimeout(5000);
   page.__errors = [];
   page.on('pageerror', e => page.__errors.push(e.message));
+  page.on('dialog', d => d.accept());
   page.on('console', m => { if (m.type() === 'error') page.__errors.push(m.text()); });
   if (now) await page.clock.setFixedTime(new Date(now));
   if (profile) await page.addInitScript(p => { try { if (!sessionStorage.getItem('__seeded')) { localStorage.setItem('reset-app-v1', p); sessionStorage.setItem('__seeded', '1'); } } catch (e) {} }, JSON.stringify(profile));
