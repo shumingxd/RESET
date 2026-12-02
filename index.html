@@ -210,6 +210,35 @@ textarea.field{resize:vertical;line-height:1.5}
 @keyframes grow{from{transform:scaleY(.1);opacity:0}}
 .week-hint{font-size:14px;color:var(--muted)}
 
+/* mood bubbles: five equal columns on one centre line; 40-56px in 4px steps */
+.ask{display:flex;flex-direction:column;gap:14px}
+.mood-word{font-size:15px;font-weight:700;color:var(--muted)}
+.bubbles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.bub{display:grid;grid-template-rows:72px auto;justify-items:center;align-items:center;row-gap:8px;border:0;background:none;padding:0;min-height:44px;transition:opacity .7s var(--ease-out)}
+.bub i{display:block;width:var(--d);height:var(--d);border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 46%),var(--tone);box-shadow:0 calc(var(--d) * .16) calc(var(--d) * .4) var(--glow);transition:transform .8s var(--ease-soft);animation:bob 7s ease-in-out infinite;animation-delay:var(--dl)}
+.bub small{font-size:12px;font-weight:700;color:var(--muted);line-height:1;transition:color .6s}
+.bubbles.picked .bub{opacity:.4}
+.bubbles.picked .bub[aria-pressed="true"]{opacity:1}
+.bub[aria-pressed="true"] i{transform:scale(1.04);animation-play-state:paused}
+.bub[aria-pressed="true"] small{color:var(--ink)}
+.bub:active i{transform:scale(.94)}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.checkin-note{font-size:13px;color:var(--muted);min-height:18px;opacity:0;transition:opacity .6s}
+.checkin-note.show{opacity:1}
+
+/* check-in sheet */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(45,25,35,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .7s var(--ease-out)}
+.sheet{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:41;width:min(490px,calc(100% - 20px));border-radius:32px;padding:28px 22px 20px;background:var(--surface);box-shadow:0 -10px 40px var(--shadow);transform:translate(-50%,110%);transition:transform .8s var(--ease-soft);display:flex;flex-direction:column;gap:10px;text-align:center;max-height:88dvh;overflow:auto}
+.sheet.open{transform:translate(-50%,0)}.scrim.open{opacity:1}
+.sheet h2{font-size:22px}
+.sheet-streak{font-size:40px;font-weight:800;letter-spacing:-.02em;background:var(--iri);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sheet-primary,.claim{border:0;border-radius:20px;padding:16px;background:var(--ink);color:var(--paper);font-weight:800;margin-top:6px}
+.sheet-close{border:0;background:none;color:var(--muted);min-height:44px}
+.small-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left;margin-top:6px}
+.small-actions .label,.small-actions p,.small-actions .claim{grid-column:1/-1}
+.small-action{border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:3px;text-align:left;min-height:44px}
+.small-action b{font-size:13px}.small-action small{font-size:11px;color:var(--muted)}
+
 /* frosted tab bar with liquid highlight */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;width:min(478px,calc(100% - 32px));
   display:grid;grid-template-columns:repeat(4,1fr);padding:7px;border-radius:30px;view-transition-name:tabbar;
@@ -238,7 +267,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 function localISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 let TODAY=localISO(new Date());
 const STORE_KEY='reset-app-v1';
-const DEFAULT={onboarded:false,name:'',goal:'protect my sleep, money and peace of mind before graduating',gamblingStart:'22:00',gamblingEnd:'03:00',reminders:true,stress:3,events:[],logs:[],reflections:[],coins:0,petXP:0,owned:['none'],equipped:'none',checkins:[],spending:[],wish:[],streakStart:null,lastGamblingDate:null,calendarImports:0,roadDone:[],savedByChoice:0,stressClaimDate:'',reduceMotion:false,hideInstall:false};
+const DEFAULT={onboarded:false,name:'',goal:'protect my sleep, money and peace of mind before graduating',gamblingStart:'22:00',gamblingEnd:'03:00',reminders:true,stress:3,events:[],logs:[],reflections:[],coins:0,petXP:0,owned:['none'],equipped:'none',checkins:[],spending:[],wish:[],streakStart:null,lastGamblingDate:null,calendarImports:0,lastSheetDate:'',lastLookbackDate:'',roadDone:[],savedByChoice:0,stressClaimDate:'',reduceMotion:false,hideInstall:false};
 let data;try{data={...structuredClone(DEFAULT),...JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}}catch{data=structuredClone(DEFAULT)};
 let ui={page:data.onboarded?'home':'onboarding',survey:0,step:0,seconds:45,totalSeconds:90,clock:null,selectedTrigger:'',selectedAction:'',month:TODAY.slice(0,7),selectedDate:TODAY,message:'',onboardValues:{}};
 
@@ -305,7 +334,6 @@ function weekHint(loads){
  return ahead.level===2?`${dayName(ahead.date)} looks heavy${what}. Plan an early night on ${dayName(localISO(before))}.`:`${dayName(ahead.date)} looks busy${what}. Keep the evening before light.`;
 }
 function plansAhead(){return data.events.filter(e=>e.date>=TODAY).length}
-function checkinBlock(){return ''}
 function editGoal(){ui.focusAfter='settingsGoal';go('settings')}
 function home(){
  const loads=weekLoads(weekDays(TODAY));
@@ -411,66 +439,57 @@ function mind(){
    <p class="pause-disclaimer">Your check-in is saved only on this device.</p>
  </div>`;
 }
-let checkinTimers=[];
-function clearCheckinTimers(){checkinTimers.forEach(clearTimeout);checkinTimers=[]}
-function setMindStress(n){
- clearCheckinTimers();
- data.stress=n;data.logs=data.logs.filter(x=>x.date!==TODAY);
- data.logs.push({id:Date.now(),date:TODAY,level:n});
- saveAndRender();
- showCheckinOverlay(n);
+const MOODS=['Calm','Settled','Okay','Tense','Heavy'],MOOD_SIZES=[40,44,48,52,56];
+const MOOD_TONES=['var(--c4)','linear-gradient(135deg,var(--c4),var(--c3))','linear-gradient(135deg,var(--c3),var(--c2))','linear-gradient(135deg,var(--c2),var(--c1))','linear-gradient(135deg,var(--c1),#FF9F6E)'];
+const SMALL_ACTIONS=[['Take a 5-minute break','Pause and breathe'],['Break down my next task','Make study manageable'],['Talk to someone','Reach out for support'],['Plan a wind-down','Protect rest tonight']];
+function todayMood(){const l=data.logs.filter(x=>x.date===TODAY).slice(-1)[0];return l?Number(l.level):0}
+function checkinBlock(){
+ const lv=todayMood();
+ return `<section class="ask"><div class="row"><h2>How are you right now?</h2><span class="mood-word" id="moodWord">${lv?MOODS[lv-1]:''}</span></div>
+ <div class="bubbles ${lv?'picked':''}" role="group" aria-label="How are you right now?">${MOODS.map((m,i)=>`<button class="bub" aria-pressed="${lv===i+1}" onclick="checkIn(${i+1})" style="--d:${MOOD_SIZES[i]}px;--dl:${-i*1.4}s;--tone:${MOOD_TONES[i]}"><i></i><small>${m}</small></button>`).join('')}</div>
+ <p class="checkin-note" id="checkinNote" role="status"></p></section>`;
 }
-function showCheckinOverlay(n){const streak=checkinStreak();
- const previous=document.querySelector('#checkinOverlay');if(previous)previous.remove();
- const overlay=document.createElement('div');
- overlay.id='checkinOverlay';overlay.className='checkin-overlay';
- overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
- overlay.setAttribute('aria-label','Daily check-in celebration');
- const stress5=n===5;
- overlay.innerHTML=`<div class="checkin-card">
-  <div class="mood-confetti" aria-hidden="true">✦ 🌿 ✨</div>
-  <div class="checkin-icon" aria-hidden="true">${stress5?'💜':'🌸'}</div>
-  <div class="checkin-kicker">DAILY CHECK-IN COMPLETE</div>
-  <h2>${stress5?'Thanks for checking in':'One day at a time!'}</h2>
-  <p class="checkin-sub">${stress5?'A high-stress day deserves a little extra care.':'You made time to notice how you feel.'}</p>
-  <div class="mood-streak-visual"><span class="mood-new-day">${streak} ${streak===1?'day':'days'}</span></div>
-  <div class="checkin-note">Check-in streak</div>
-  ${stress5?`<div class="mood-action-block">
-    <h3>Let's lighten the load 🌱</h3>
-    <p>Choose one small action you can do right now. Completing it earns <strong>+10 care points</strong>.</p>
-    <div class="mood-action-grid">
-     <button onclick="chooseStressAction('Take a 5-minute break','road')">🌬️ <span><strong>Take a 5-minute break</strong><small>Pause and breathe</small></span></button>
-     <button onclick="chooseStressAction('Break down my next task','planner')">📚 <span><strong>Break down my next task</strong><small>Make study manageable</small></span></button>
-     <button onclick="chooseStressAction('Talk to someone','coping')">💬 <span><strong>Talk to someone</strong><small>Reach out for support</small></span></button>
-     <button onclick="chooseStressAction('Plan a wind-down','road')">🌙 <span><strong>Plan a wind-down</strong><small>Protect rest tonight</small></span></button>
-    </div>
-    <p class="checkin-reward" id="moodRewardStatus">${data.stressClaimDate===TODAY?'Points already claimed today':'Pick an action, then confirm you completed it.'}</p>
-  </div>`:''}
-  <button class="checkin-close" onclick="closeCheckin()">Done</button>
- </div>`;
- document.body.appendChild(overlay);
- overlay.addEventListener('keydown',e=>{if(e.key==='Escape')closeCheckin()});overlay.querySelector('.checkin-close').focus();
- requestAnimationFrame(()=>overlay.classList.add('visible'));
- const timer=setTimeout(()=>overlay.querySelector('.mood-new-day')?.classList.add('pop'),420);
- checkinTimers.push(timer);
+// Saves today's mood (one entry per day). The thank-you sheet appears on the first check-in of the day only.
+function checkIn(level){
+ data.logs=data.logs.filter(x=>x.date!==TODAY);data.logs.push({id:Date.now(),date:TODAY,level});data.stress=level;
+ const first=data.lastSheetDate!==TODAY;if(first)data.lastSheetDate=TODAY;save();
+ document.querySelectorAll('.bubbles').forEach(g=>{g.classList.add('picked');g.querySelectorAll('.bub').forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===level)))});
+ const w=$('#moodWord');if(w)w.textContent=MOODS[level-1];
+ const note=$('#checkinNote');
+ if(first){if(note)note.textContent='';setTimeout(()=>openCheckinSheet(level),motionOK()?350:0)}
+ else if(note){note.textContent=`Updated to ${MOODS[level-1].toLowerCase()}`;note.classList.add('show');clearTimeout(note._t);note._t=setTimeout(()=>note.classList.remove('show'),2600)}
 }
-function closeCheckin(){clearCheckinTimers();document.querySelector('#checkinOverlay')?.remove()}
-function chooseStressAction(action,page){
- const overlay=document.querySelector('#checkinOverlay');if(!overlay)return;
- const block=overlay.querySelector('.mood-action-block');
- if(!block)return;
- block.innerHTML=`<h3>${esc(action)} 💜</h3><p>Try this small action at your own pace. When you're done, you can claim your care points.</p>
- <button class="mood-claim-btn" onclick="claimStressAction('${action.replace(/'/g,"\\'")}','${page}')">${data.stressClaimDate===TODAY?'Continue to activity':'I completed this · +10 ✨'}</button>
- <button class="mood-later-btn" onclick="closeCheckin();go('${page}')">Open activity without claiming</button>`;
+let sheetReturn=null;
+function openCheckinSheet(level){
+ closeCheckinSheet(true);sheetReturn=document.activeElement;
+ const heavy=level>=4,streak=checkinStreak(),claimed=data.stressClaimDate===TODAY;
+ const scrim=document.createElement('div');scrim.className='scrim';scrim.onclick=()=>closeCheckinSheet();
+ const sh=document.createElement('div');sh.className='sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.setAttribute('aria-labelledby','sheetTitle');
+ sh.innerHTML=`<div class="date">Today's check-in</div><div class="sheet-streak">${streak} ${streak===1?'day':'days'}</div><h2 id="sheetTitle">Thanks for checking in</h2>
+ <p class="muted">${heavy?'A heavy day deserves extra care. A 90-second pause might help.':'Noticing how you feel is the first step.'}</p>
+ ${heavy?`<div class="small-actions" id="smallActions"><div class="label">Or one small thing${claimed?'':' · +10 care points'}</div>${SMALL_ACTIONS.map(([t,s])=>`<button class="small-action" onclick="chooseSmallAction(this,'${t.replace(/'/g,"\\'")}')"><b>${t}</b><small>${s}</small></button>`).join('')}</div>`:''}
+ <button class="sheet-primary" onclick="${heavy?'closeCheckinSheet(true);begin()':'closeCheckinSheet()'}">${heavy?'Take 90 seconds':'Done'}</button>
+ ${heavy?'<button class="sheet-close" onclick="closeCheckinSheet()">Not now</button>':'<button class="sheet-close sr-only" onclick="closeCheckinSheet()">Close</button>'}`;
+ sh.addEventListener('keydown',e=>{if(e.key==='Escape')closeCheckinSheet();if(e.key==='Tab'){const f=[...sh.querySelectorAll('button')].filter(b=>!b.classList.contains('sr-only'));const i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}});
+ document.body.append(scrim,sh);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{scrim.classList.add('open');sh.classList.add('open');sh.querySelector('.sheet-primary').focus({preventScroll:true})}));
 }
-function claimStressAction(action,page){
- if(data.stressClaimDate!==TODAY){
-   data.stressClaimDate=TODAY;earn(10,'High-stress coping activity: '+action);
-   save();
- }
- closeCheckin();go(page);
+function closeCheckinSheet(instant){
+ const sh=document.querySelector('.sheet'),scrim=document.querySelector('.scrim');if(!sh)return;
+ sh.classList.remove('open');scrim&&scrim.classList.remove('open');
+ const done=()=>{sh.remove();scrim&&scrim.remove()};
+ if(instant||!motionOK())done();else setTimeout(done,800);
+ if(!instant&&sheetReturn&&document.contains(sheetReturn))sheetReturn.focus({preventScroll:true});sheetReturn=null;
 }
-
+function chooseSmallAction(btn,action){
+ const box=$('#smallActions');if(!box)return;const claimed=data.stressClaimDate===TODAY;
+ box.innerHTML=`<div class="label">${esc(action)}</div><p class="muted">Try it at your own pace.</p>${claimed?'<p class="muted">You already earned today\'s care points.</p>':`<button class="claim" onclick="claimSmallAction('${action.replace(/'/g,"\\'")}')">I did this · +10</button>`}`;
+}
+function claimSmallAction(action){
+ if(data.stressClaimDate!==TODAY){data.stressClaimDate=TODAY;earn(10,'High-stress coping activity: '+action)}
+ closeCheckinSheet();
+}
+function setMindStress(n){checkIn(n)}
 const ROAD=[['🌤','Check in with yourself','Rate your stress and notice what you need.','mind'],['🌬','Practise a mindful pause','Try the guided RESET routine.','pause'],['📅','Plan around stress','Add one task and a manageable coping break.','planner'],['🤝','Connect with support','Reach out to someone you trust or a support line.','coping'],['🌙','Protect your rest','Choose a wind-down or grounding action.','coping']];
 function road(){let done=data.roadDone.length;return `<div class="journey-head"><div class="emoji">🌿</div><div><div class="eyebrow">02 · Stress-care journey</div><h1>Grow at your pace</h1></div></div><div class="hero-soft"><div class="row"><div><strong style="font-size:19px">Your wellbeing path</strong><p>${done} of ${ROAD.length} activities explored</p></div><div class="road-pet">${cutePet()}</div></div><div class="tinybar"><span style="width:${done/ROAD.length*100}%"></span></div><p class="tiny">Complete manageable activities to practise stress management. This is not a clinical measure of allostatic load.</p></div><div class="road">${ROAD.map((r,i)=>`<div class="road-step ${data.roadDone.includes(i)?'done':''}"><div class="road-node">${data.roadDone.includes(i)?'✓':r[0]}</div><div class="road-card"><strong>${r[1]}</strong><small>${r[2]}</small><div class="row"><button onclick="${r[3]==='pause'?'begin()':`go('${r[3]}')`}">Try activity ↗</button><button onclick="markRoad(${i})">${data.roadDone.includes(i)?'Completed':'Mark done +10 ✦'}</button></div></div></div>`).join('')}</div><div class="reset-hours-social"><span>🌙 Beyond the phone</span><p>Try a hall-based social alternative during busy exam weeks.</p><button onclick="go('resetHours')">Explore Reset Hours →</button></div><div class="card"><h3>Why this journey?</h3><p>Small, repeatable coping activities may help you manage everyday stress and build healthier routines. They are not a proven way to directly measure or eliminate allostatic load.</p>${btn('Visit my virtual pet',"go('pet')",'secondary')}</div>`}
 function markRoad(i){if(data.roadDone.includes(i)){toast('Already completed — your progress is safe.');return}data.roadDone.push(i);earn(10,'Completed stress-care journey activity');saveAndRender()}

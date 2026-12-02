@@ -25,6 +25,7 @@ async function openApp(browser, { profile, now, reducedMotion, colorScheme, offl
   await startServer();
   const ctx = context || await browser.newContext({ viewport, timezoneId, reducedMotion: reducedMotion ? 'reduce' : 'no-preference', colorScheme: colorScheme || 'light', acceptDownloads: true, serviceWorkers: offline ? 'allow' : 'block' });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(5000);
   page.__errors = [];
   page.on('pageerror', e => page.__errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') page.__errors.push(m.text()); });
