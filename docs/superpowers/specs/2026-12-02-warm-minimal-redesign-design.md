@@ -69,3 +69,28 @@ Risk-window nudge and install banner stay on Today, restyled as single quiet lin
 
 ## Left to the builder
 Exact icon drawings, spacing values, easing curves within the stated feel, copy tweaks for brevity, which minor blocks are dropped when merging pages (state them in the summary).
+
+## Final decisions after the preview rounds (approved 2026-12-02)
+These replace anything above that conflicts. The approved clickable preview is saved at
+`docs/superpowers/specs/assets/2026-12-02-approved-preview.html` and is the visual reference.
+
+- **Palette:** no orange. Warm neutral ground (`#F8F4F1` light / `#1A1618` dark) with one warm iridescent spectrum
+  used for accents: peach `#FFB48A`, rose `#FF8FA6`, lilac `#D49CF0`, periwinkle `#9FB6F7`, gold `#FFCB8E`.
+  The "Take 90 seconds" button carries the slowly flowing spectrum; tab highlight, graph bars, progress and the pet use it softly.
+- **Motion (slower):** page out ≈380 ms, page in ≈850 ms with blur and rise; tab highlight liquid move ≈1150 ms
+  (`cubic-bezier(.45,.05,.25,1)`) with stretch and soft overshoot; sheet ≈800 ms. Reduced motion: plain quick change.
+- **Today:** date, greeting, goal line (tap to edit) · three quiet stats: check-in streak, care points, plans ahead ·
+  "How are you right now?" **mood bubbles** · "Take 90 seconds" · "Your week" bar graph **Monday to Sunday** of how busy
+  each day is (light / busy / heavy from deadlines' stress), with a one-line suggestion.
+- **Mood bubbles:** five equal columns, one centre line, diameters 40/44/48/52/56 px (Calm, Settled, Okay, Tense, Heavy),
+  cool-to-warm colour. Picked bubble brightens and scales 1.04; others fade. **No glass lens.**
+  Stored as stress 1–5 (same field as today).
+- **Check-in sheet:** shown on the **first** check-in of each day only; later changes show a quiet "Updated to …" line.
+  Stress 4–5 sheet offers the 90-second pause (keeps the "small action, +10 points" step).
+- **Pause tab:** page turns dusk-dark; interactive particle **energy sphere** (canvas, ~4,200 dots, warm spectrum flowing,
+  flaring edges, breathes over 10 s, drag to spin, press to charge). Title + sphere + **one sentence**. **Double-tap**
+  (or Enter/Space) starts the RESET routine; single tap and drag do not. Helplines are **not** on Pause; they live in Me → Support.
+- **Late-night mode:** during the user's risk window, Today's lead line becomes a gentle late-night prompt to take 90 seconds,
+  and the app uses the dusk palette.
+- **No outfit shop:** Mochi grows with care points; the shop and coin spending are removed (existing owned/equipped data kept, unused).
+- **Sunday look-back:** on Sundays, Today shows one calm card summarising the week (check-ins, pauses, hardest day).
