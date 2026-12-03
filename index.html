@@ -317,7 +317,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 function localISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 let TODAY=localISO(new Date());
 const STORE_KEY='reset-app-v1';
-const DEFAULT={onboarded:false,name:'',goal:'protect my sleep, money and peace of mind before graduating',gamblingStart:'22:00',gamblingEnd:'03:00',reminders:true,stress:3,events:[],logs:[],reflections:[],coins:0,petXP:0,owned:['none'],equipped:'none',checkins:[],spending:[],wish:[],streakStart:null,lastGamblingDate:null,calendarImports:0,lastSheetDate:'',lastLookbackDate:'',roadDone:[],savedByChoice:0,stressClaimDate:'',reduceMotion:false,hideInstall:false};
+const DEFAULT={onboarded:false,name:'',goal:'protect my sleep, money and peace of mind before graduating',gamblingStart:'22:00',gamblingEnd:'03:00',reminders:true,stress:3,events:[],logs:[],reflections:[],coins:0,petXP:0,owned:['none'],equipped:'none',checkins:[],spending:[],wish:[],streakStart:null,lastGamblingDate:null,calendarImports:0,lastSheetDate:'',lastLookbackDate:'',roadDone:[],savedByChoice:0,stressClaimDate:'',careClaims:{},reduceMotion:false,hideInstall:false};
 let data;try{data={...structuredClone(DEFAULT),...JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}}catch{data=structuredClone(DEFAULT)};
 let ui={page:data.onboarded?'home':'onboarding',survey:0,step:0,seconds:45,totalSeconds:90,clock:null,selectedTrigger:'',selectedAction:'',month:TODAY.slice(0,7),selectedDate:TODAY,message:'',onboardValues:{}};
 
@@ -454,7 +454,33 @@ function tickStart(){ui.clock=setInterval(()=>{
  if(ui.totalSeconds===0)stop();
 },1000)}
 
-function earn(n,reason){data.coins+=n;data.petXP+=n;data.checkins.push({date:TODAY,reason,coins:n});save()}function completePause(){let custom=$('#customAction')?.value.trim();if(custom)ui.selectedAction=custom;if(!ui.selectedAction){alert('Please select or write an alternative.');return}data.reflections.push({date:TODAY,trigger:ui.selectedTrigger||'Unspecified',action:ui.selectedAction});earn(15,'Completed guided RESET routine');go('complete')}function complete(){return `${head('Routine complete','You made space for a choice.','A pause is progress, even when things feel difficult.')}<div class="card gradient center"><div class="done-mark" aria-hidden="true"></div><h2>+15 pet care points</h2><p>Your next action</p><div class="quote">${esc(ui.selectedAction)}</div></div><p>If the urge comes back, you can start another RESET any time.</p>${btn('Visit my pet →',"go('pet')")}${btn('Get support →',"go('coping')",'secondary')}${btn('Go home',"go('home')",'ghost')}`}
+// Care points. Each kind of care pays once a day, so steady days grow Mochi, not repeated taps.
+// The first care of a day that makes a 3-day run (then every 7th day) adds a 20-point bonus. Returns the bonus.
+function earn(n,reason){
+ const firstToday=!data.checkins.some(c=>c.date===TODAY);
+ data.coins+=n;data.petXP+=n;data.checkins.push({date:TODAY,reason,coins:n});
+ let bonus=0;if(firstToday){const run=careRun();if(run===3||(run>=7&&run%7===0)){bonus=20;data.coins+=bonus;data.petXP+=bonus;data.checkins.push({date:TODAY,reason:`${run}-day care streak`,coins:bonus})}}
+ save();return bonus;
+}
+function careRun(){const days=new Set(data.checkins.map(c=>c.date));let n=0,d=new Date(TODAY+'T12:00:00');while(days.has(localISO(d))){n++;d.setDate(d.getDate()-1)}return n}
+// Pays `n` for this kind of care only on its first claim today. Returns {earned, bonus}.
+function earnOnce(kind,n,reason){
+ if(!data.careClaims||typeof data.careClaims!=='object')data.careClaims={};
+ if(data.careClaims[kind]===TODAY)return {earned:0,bonus:0};
+ data.careClaims[kind]=TODAY;return {earned:n,bonus:earn(n,reason)};
+}
+function completePause(){let custom=$('#customAction')?.value.trim();if(custom)ui.selectedAction=custom;if(!ui.selectedAction){alert('Please select or write an alternative.');return}
+ const spent=90-ui.totalSeconds;data.reflections.push({date:TODAY,trigger:ui.selectedTrigger||'Unspecified',action:ui.selectedAction});
+ const r=spent>=60?earnOnce('pause',15,'Completed guided RESET routine'):{earned:0,bonus:0};save();
+ ui.care={...r,short:spent<60,today:data.reflections.filter(x=>x.date===TODAY).length};go('complete')}
+function careResult(){
+ const c=ui.care||{earned:15,bonus:0,short:false,today:1};
+ const bonus=c.bonus?`<p><b>+${c.bonus}</b> · ${careRun()}-day care streak</p>`:'';
+ if(c.earned)return `<h2>+${c.earned} care points for Mochi</h2>${bonus}`;
+ if(c.short)return `<h2>Every pause counts</h2><p>Stay a full minute next time and Mochi gets today's care points.</p>`;
+ return `<h2>Mochi saw you pause again</h2><p>That's ${c.today} today. Today's care points are already in.</p>`;
+}
+function complete(){return `${head('Routine complete','You made space for a choice.','A pause is progress, even when things feel difficult.')}<div class="card gradient center"><div class="done-mark" aria-hidden="true"></div>${careResult()}<p>Your next action</p><div class="quote">${esc(ui.selectedAction)}</div></div><p>If the urge comes back, you can start another RESET any time.</p>${btn('Visit my pet →',"go('pet')")}${btn('Get support →',"go('coping')",'secondary')}${btn('Go home',"go('home')",'ghost')}`}
 function calendar(){let [y,m]=ui.month.split('-').map(Number), first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),offset=(first.getDay()+6)%7;return `<div class="row"><button class="chip" onclick="moveMonth(-1)">←</button><strong>${first.toLocaleDateString('en-SG',{month:'long',year:'numeric'})}</strong><button class="chip" onclick="moveMonth(1)">→</button></div><div class="monthgrid">${['M','T','W','T','F','S','S'].map(d=>`<div class="calhead">${d}</div>`).join('')}${Array.from({length:offset},()=>'<div class="calday blank"></div>').join('')}${Array.from({length:days},(_,i)=>{let date=`${y}-${String(m).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`,level=riskLevel(date);return `<button class="calday ${level>=4?'hot':level?'has':''} ${ui.selectedDate===date?'sel':''}" onclick="selectDate('${date}')">${i+1}${level?' <small>●</small>':''}</button>`}).join('')}</div><p class="notice">Highlighted days are based on user-entered deadlines and stress logs, not automated prediction.</p>`}
 function moveMonth(d){let [y,m]=ui.month.split('-').map(Number);let date=new Date(y,m-1+d,1);ui.month=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;render()}function selectDate(d){ui.selectedDate=d;render()}function addEvent(){let title=$('#eventTitle').value.trim(),date=$('#eventDate').value,stress=Number($('#eventStress').value);if(!title||!date){alert('Enter an event and date.');return}data.events.push({id:Date.now(),date,title,stress});saveAndRender()}function removeEvent(id){data.events=data.events.filter(e=>e.id!==id);saveAndRender()}
 function forecast(){return planner()}
@@ -644,10 +670,11 @@ function checkinBlock(){
 // Saves today's mood (one entry per day). The thank-you sheet appears on the first check-in of the day only.
 function checkIn(level){
  data.logs=data.logs.filter(x=>x.date!==TODAY);data.logs.push({id:Date.now(),date:TODAY,level});data.stress=level;
- const first=data.lastSheetDate!==TODAY;if(first)data.lastSheetDate=TODAY;save();
+ const first=data.lastSheetDate!==TODAY;if(first)data.lastSheetDate=TODAY;earnOnce('checkin',5,'Daily check-in');save();
  document.querySelectorAll('.bubbles').forEach(g=>{g.classList.add('picked');g.querySelectorAll('.bub').forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===level)))});
  const w=$('#moodWord');if(w)w.textContent=MOODS[level-1];
  const st=$('.stats .stat b');if(st)st.textContent=checkinStreak();
+ const cp=document.querySelector('.stats .stat[onclick="go(\'pet\')"] b');if(cp)cp.textContent=data.coins||0;
  const note=$('#checkinNote');
  if(first){if(note)note.textContent='';setTimeout(()=>{if(ui.page==='home')openCheckinSheet(level);else{data.lastSheetDate='';save()}},motionOK()?350:0)}
  else if(note){note.textContent=`Updated to ${MOODS[level-1].toLowerCase()}`;note.classList.add('show');clearTimeout(note._t);note._t=setTimeout(()=>note.classList.remove('show'),2600)}
@@ -744,6 +771,8 @@ function cleanData(d){
  d.wish=(Array.isArray(d.wish)?d.wish:[]).map((w,i)=>({id:id(w.id,i),title:str(w.title).slice(0,65),cost:Math.max(.01,num(w.cost)),saved:num(w.saved)}));
  d.logs=(Array.isArray(d.logs)?d.logs:[]).filter(l=>l&&/^\d{4}-\d{2}-\d{2}$/.test(l.date)).map(l=>({...l,level:Math.min(5,Math.max(1,parseInt(l.level,10)||3))}));
  d.gamblingStart=time(d.gamblingStart,DEFAULT.gamblingStart);d.gamblingEnd=time(d.gamblingEnd,DEFAULT.gamblingEnd);
+ const cc=d.careClaims&&typeof d.careClaims==='object'&&!Array.isArray(d.careClaims)?d.careClaims:{};d.careClaims={};for(const k of ['pause','checkin'])if(/^\d{4}-\d{2}-\d{2}$/.test(cc[k]))d.careClaims[k]=cc[k];
+ d.checkins=(Array.isArray(d.checkins)?d.checkins:[]).filter(c=>c&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c=>({date:c.date,reason:str(c.reason).slice(0,90),coins:num(c.coins)}));
  d.coins=num(d.coins);d.petXP=num(d.petXP);d.stress=Math.min(5,Math.max(1,parseInt(d.stress,10)||3));d.savedByChoice=num(d.savedByChoice);
  return d;
 }
