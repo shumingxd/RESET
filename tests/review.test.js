@@ -1,6 +1,6 @@
 // Regression tests for the final whole-branch review findings.
 const fs = require('fs'), os = require('os'), path = require('path');
-const { openApp, ONBOARDED, URL, assert, eq } = require('./helpers');
+const { openApp, ONBOARDED, URL, assert, eq, SW_VERSION } = require('./helpers');
 const NOW = '2026-12-02T20:00:00+08:00';
 const tabXY = async (p, name) => { const r = await p.locator(`#nav .tab:has-text("${name}")`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
 module.exports = [
@@ -50,7 +50,7 @@ module.exports = [
     const p = await openApp(b, { profile: ONBOARDED, now: NOW, offline: true });
     await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
     await p.goto(URL + 'nope/'); await p.waitForTimeout(500);
-    eq(await p.evaluate(async u => { const m = await (await caches.open('reset-v2.0.0')).match(u + 'index.html'); return m && m.status; }, URL), 200, 'cached app copy status');
+    eq(await p.evaluate(async ([u, v]) => { const m = await (await caches.open(v)).match(u + 'index.html'); return m && m.status; }, [URL, SW_VERSION]), 200, 'cached app copy status');
     await p.context().close();
   } },
   { name: 'restored backups cannot inject through ids', fn: async b => {

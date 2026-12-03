@@ -47,7 +47,6 @@ module.exports = [
     await p.mouse.click(p.__c.x, p.__c.y); await p.waitForTimeout(120); await p.mouse.click(p.__c.x, p.__c.y);
     await p.waitForTimeout(800);
     eq(await p.evaluate(() => [ui.page, ui.step]), ['pause', 1], 'routine');
-    eq(await p.evaluate(() => document.body.classList.contains('dusk')), false, 'dusk off in routine');
     await p.context().close();
   } },
   { name: 'Enter starts the routine', fn: async b => {

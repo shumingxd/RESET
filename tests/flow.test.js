@@ -1,5 +1,5 @@
 const fs = require('fs'), os = require('os'), path = require('path');
-const { openApp, ONBOARDED, URL, assert, eq } = require('./helpers');
+const { openApp, ONBOARDED, URL, assert, eq, SW_VERSION } = require('./helpers');
 const NOW = '2026-12-02T20:00:00+08:00';
 const EMOJI = /\p{Extended_Pictographic}/u;
 const visibleText = (p, sel) => p.$$eval(sel, x => x.filter(e => e.offsetParent !== null).map(e => e.textContent).join(' '));
@@ -52,7 +52,7 @@ module.exports = [
     const p = await openApp(b, { profile: ONBOARDED, now: NOW, offline: true });
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
-    eq(await p.evaluate(async () => (await caches.keys())), ['reset-v2.0.0'], 'cache name');
+    eq(await p.evaluate(async () => (await caches.keys())), [SW_VERSION], 'cache name');
     await p.context().setOffline(true);
     await p.reload(); await p.waitForFunction(() => document.querySelector('#content').children.length > 0);
     await p.evaluate(() => document.fonts.ready);

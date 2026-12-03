@@ -44,3 +44,4 @@ function eq(actual, expected, msg) {
 }
 
 module.exports = { openApp, startServer, stopServer, ONBOARDED, URL, assert, eq };
+module.exports.SW_VERSION = require('fs').readFileSync(__dirname + '/../sw.js', 'utf8').match(/VERSION = '([^']+)'/)[1];
