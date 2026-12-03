@@ -1,5 +1,5 @@
 // RESET offline cache. Bump VERSION whenever any app file changes so phones pick up the update.
-const VERSION = 'reset-v2.1.0';
+const VERSION = 'reset-v2.2.0';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/nunito-latin-400.woff2', 'fonts/nunito-latin-600.woff2', 'fonts/nunito-latin-700.woff2', 'fonts/nunito-latin-800.woff2'];
 

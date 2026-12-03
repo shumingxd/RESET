@@ -1,7 +1,7 @@
 {
-  "name": "RESET — Before the Bet",
+  "name": "RESET — Pause before the urge",
   "short_name": "RESET",
-  "description": "A 90-second pause before the bet. Stress check-ins, planning and support for students.",
+  "description": "A 90-second pause before the urge. Stress check-ins, planning and support for students.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

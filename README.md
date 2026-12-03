@@ -1,6 +1,6 @@
-# RESET — Before the Bet
+# RESET — Pause before the urge
 
-An installable web app (PWA) for NTU students: a 90-second pause before the bet, a daily mood check-in, a weekly view of how busy you are, a companion that grows as you look after yourself, savings goals, and quick access to support lines.
+An installable web app (PWA) for NTU students who cope with stress in ways that hurt them later: gambling, impulse spending, doomscrolling, gaming binges, or an urge they name themselves. It offers a 90-second pause before the urge, daily stress check-ins, a weekly stress view built from your deadlines, a virtual pet that grows with healthy choices, savings goals, and quick access to support lines. The wording follows the urge each user picks; problem-gambling support is shown to those who pick gambling.
 
 Four tabs: **Today** (goal, streak, care points, plans, mood check-in, your week), **Pause** (the energy sphere; double-tap to begin), **Plan** (deadlines and timetable import) and **Me** (Mochi, savings, journey, Support, Reset Hours, settings). During your risk hours the app dims and leads with the pause; on Sundays Today shows a short look-back.
 
